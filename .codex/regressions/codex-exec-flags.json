@@ -1,0 +1,1 @@
+{"kind":"absent","file":"codex/codex-flow","value":"--no-subagents","why":"Codex 0.178 lacks this switch. Use agents.enabled=false."}

@@ -1,0 +1,1 @@
+{"kind":"test","file":"codex/test_flow.py","value":"def test_install(","watch":["codex/install.py"],"argv":["python3","codex/test_flow.py","Tests.test_install"],"why":"Codex moved hook trust records into the managed region after approval. Reinstall must preserve these records."}

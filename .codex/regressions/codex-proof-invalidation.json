@@ -1,0 +1,8 @@
+{
+  "kind": "test",
+  "file": "codex/test_flow.py",
+  "value": "def test_hook(",
+  "watch": ["codex/codex-evals"],
+  "argv": ["python3", "codex/test_flow.py", "Tests.test_hook"],
+  "why": "An unchanged test name used to look sufficient after the source changed. Stale and failed runs must request fresh evidence."
+}

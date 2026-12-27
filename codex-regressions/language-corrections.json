@@ -1,0 +1,1 @@
+{"kind":"test","file":"codex/test_corrections.py","value":"def test_python(","watch":["codex/corrections.py","codex/capture.py","codex/codex-evals"],"argv":["python3","codex/test_corrections.py","-q"],"why":"Test the no-test correction path, limited parsing, read-then-test failure detection and cross-checkout isolation."}

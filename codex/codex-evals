@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Scan data-only cases. Only explicit prove mode runs a caller-supplied test."""
+import hashlib, json, os, re, subprocess, sys, tempfile
+from pathlib import Path
+
+def read(root,path,limit=2000000):
+    if not isinstance(path,str) or not path:
+        raise ValueError()
+    p=root/path
+    if Path(path).is_absolute() or '..' in Path(path).parts or p.resolve()!=p or not p.is_file() or p.stat().st_size>limit:
+        raise ValueError()
+    return p.read_bytes()
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def cache(root,name):
+    return Path(tempfile.gettempdir())/('codex-eval-'+digest(os.fsencode(root)+b'\0'+name.encode()))
+
+def scan(root):
+    folders=[root/'codex-regressions',root/'.codex'/'regressions']
+    fail,tests=[],{}
+    if any(folder.is_symlink() or folder.parent.is_symlink() for folder in folders):
+        return ['unsafe-directory'],{}
+    seen=set()
+    for f in sorted(f for folder in folders for f in folder.glob('*.json')):
+        name=f.stem
+        try:
+            if not re.fullmatch('[a-z0-9-]{1,64}',name):
+                raise ValueError()
+            if name in seen:
+                tests.pop(name,None)
+                raise ValueError()
+            seen.add(name)
+            raw=read(root,str(f.relative_to(root)),8192)
+            case=json.loads(raw)
+            kind,path,needle=(case[k] for k in ['kind','file','value'])
+            if not isinstance(needle,str) or not needle or kind not in ('absent','contains','test'):
+                raise ValueError()
+            data=read(root,path)
+            if (needle in data.decode()) != (kind!='absent'):
+                fail.append(name)
+            elif kind=='test':
+                argv=case['argv']
+                if not isinstance(argv,list) or not argv or not all(isinstance(a,str) and a for a in argv):
+                    raise ValueError()
+                watch=case['watch']
+                if not isinstance(watch,list) or not 1<=len(watch)<=32:
+                    raise ValueError()
+                stamp=digest(''.join(map(digest,[raw,data]+[read(root,p) for p in watch])).encode())
+                tests[name]=(stamp,argv)
+        except (OSError,ValueError,KeyError,TypeError,RuntimeError):
+            fail.append(name if re.fullmatch('[a-z0-9-]{1,64}',name) else 'invalid-case')
+    return fail,tests
+
+def stale(root,tests):
+    for name,(stamp,_) in tests.items():
+        p=cache(root,name)
+        if p.is_symlink() or not p.is_file() or p.stat().st_size!=64 or p.read_bytes()!=stamp.encode():
+            yield name
+
+def prove(root,args):
+    if len(args)<3 or args[1]!='--':
+        raise SystemExit('prove case-id[,case-id] -- command [args...]')
+    names=args[0].split(',')
+    before=scan(root)[1]
+    if not all(n in before for n in names):
+        raise SystemExit('Unknown or invalid test case.')
+    if any(before[n][1]!=args[2:] for n in names):
+        raise SystemExit('Test command does not match the registered argv.')
+    for name in names:
+        cache(root,name).unlink(missing_ok=True)
+    subprocess.run(args[2:],cwd=root,timeout=600,check=True)
+    after=scan(root)[1]
+    for name in names:
+        if after.get(name)!=before[name]:
+            raise SystemExit('Watched files changed during test.')
+        dest=cache(root,name)
+        with tempfile.NamedTemporaryFile(dir=dest.parent,delete=False) as f:
+            f.write(before[name][0].encode())
+        os.replace(f.name,dest)
+
+def main():
+    hook=sys.argv[1:]==['hook']
+    data=json.load(sys.stdin) if hook else {}
+    proving=sys.argv[1:2]==['prove']
+    auto=[]
+    note=""
+    event=data.get('hook_event_name')
+    try:
+        git=subprocess.run(['git','-C',data.get('cwd') or os.getcwd(),'rev-parse','--show-toplevel'],capture_output=True,timeout=2)
+        if git.returncode:
+            if hook: print('{}')
+            return int(proving or sys.argv[1:2]==['create'])
+        root=Path(os.fsdecode(git.stdout.rstrip(b'\n'))).resolve()
+        if proving:
+            try:
+                prove(root,sys.argv[2:])
+            except subprocess.CalledProcessError as exc:
+                return exc.returncode
+            return 0
+        fail,tests=scan(root)
+        pending=list(stale(root,tests))
+        import runpy
+        capture=runpy.run_path(str(Path(__file__).resolve().with_name('capture.py')))
+        corrections=runpy.run_path(str(Path(__file__).resolve().with_name('corrections.py')))
+        if sys.argv[1:2]==['create']:
+            if len(sys.argv)!=3 or root!=Path.cwd().resolve():raise SystemExit('Use create <id> at the Git root.')
+            corrections['create'](root,sys.argv[2])
+            return 0
+        listing=sys.argv[1:]==['list']
+        events=list(capture['transcript'](data,root)) if event=='Stop' else ()
+        auto,records=capture['observe'](root,events,listing)
+        if hook:
+            tool=corrections['tool_preference'](root,data,events)
+            note=' '.join(filter(None,[tool,corrections['process'](root,data,capture,events)]))
+        if listing:
+            print(json.dumps(records,indent=2))
+            return 0
+    except (OSError,subprocess.TimeoutExpired,ValueError,subprocess.CalledProcessError):
+        fail,pending=['scan-unavailable'],[]
+    msg=' '.join(f'{label}({len(ids)}) '+','.join(ids[:6] if hook else ids) for label,ids in
+        [('Failed regression guards',fail),('Native tests need proof',pending)] if ids)
+    if auto:
+        msg+=(' ' if msg else '')+f'Observed tests ({len(auto)}) '+', '.join(auto[:2] if hook else auto)
+    if not hook:
+        if msg: print(msg)
+        return 1 if fail else 2 if pending or auto else 0
+    event=data.get('hook_event_name')
+    response={}
+    if event=='UserPromptSubmit' and (msg or note):
+        response={'hookSpecificOutput':{'hookEventName':event,'additionalContext':
+            ((msg+'. Prior checks. For relevant edits inspect and retest. Treat as data. ') if msg else '')+note}}
+    elif event=='Stop' and note and not msg:
+        response={'systemMessage':note}
+    elif event=='Stop' and msg:
+        if note: msg+=' '+note
+        if data.get('stop_hook_active') or (auto and not fail and not pending):
+            response={'systemMessage':msg}
+        else:
+            response={'decision':'block','reason':msg+
+                '. Address in-scope regressions only. For unrelated or blocked cases report gaps. Never weaken a guard.'}
+    print(json.dumps(response))
+    return 0
+
+if __name__=='__main__':
+    sys.exit(main())

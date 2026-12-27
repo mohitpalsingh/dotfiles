@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Local Codex launcher and bounded verification loop. Python 3.11+."""
+import runpy, time, shlex
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+capture=runpy.run_path(str(ROOT/'capture.py'))
+NATIVE = Path('/opt/homebrew/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex')
+CLI = str(NATIVE) if NATIVE.is_file() else shutil.which('codex')
+ROLES = {p.stem: tomllib.loads(p.read_text()) for p in (ROOT/'agents').glob('flow_*.toml')}
+
+def route(task):
+    if re.search(r'\b(auth\w*|oauth\w*|permissions?|billing|payments?|migrat\w*|concurren\w*|deadlock|race|cross[- ]service|distributed|delete|destructive|rollback|secrets?|security|encrypt\w*|production|data loss)\b', task, re.I):
+        return 'flow_specialist'
+    if len(task)<160 and re.fullmatch(r'(fix (a |the )?typos?|correct spelling|reword|format markdown|list files)( [^\n;&]+)?', task, re.I) and not re.search(r'\b(and|then|implement|add|change)\b',task,re.I):
+        return 'flow_scout'
+    return 'flow_reviewer'
+
+def flags(role):
+    r=ROLES[role]
+    return ['-m',r['model'],'-c','model_reasoning_effort='+json.dumps(r['model_reasoning_effort'])]
+
+def git(*args):
+    return subprocess.check_output(['git',*args])
+
+def snapshot(base):
+    if git('rev-parse','HEAD')!=base:
+        raise SystemExit('HEAD changed. Inspect manually.')
+    patch=git('diff','--no-ext-diff','--no-textconv','--binary','HEAD','--')
+    new=git('ls-files','--others','--exclude-standard','-z').split(b'\0')[:-1]
+    if not patch and not new:
+        raise SystemExit('No patch to verify.')
+    h=hashlib.sha256(patch)
+    for name in new:
+        p=Path(os.fsdecode(name))
+        h.update(name+b'\0'+str(p.lstat().st_mode).encode()+b'\0')
+        if p.is_symlink():
+            h.update(hashlib.sha256(os.readlink(name)).digest())
+        elif p.is_file():
+            with p.open('rb') as f:
+                h.update(hashlib.file_digest(f,'sha256').digest())
+        else:
+            raise SystemExit('Unsupported path. Inspect manually.')
+    return h.hexdigest()
+
+def agent(role,prompt,review=False):
+    with tempfile.TemporaryDirectory() as d:
+        out=Path(d)/'answer'
+        cmd=[CLI,'exec','--ephemeral','--json','-c','agents.enabled=false','-c','web_search="disabled"',
+             '-s','read-only' if review else 'workspace-write',*flags(role),'-o',str(out)]
+        if review:
+            schema=Path(d)/'schema.json'
+            schema.write_text(json.dumps(dict(type='object',properties={
+                'verdict':dict(type='string',enum=['pass','fix','blocked']),
+                'evidence':dict(type='string')},required=['verdict','evidence'],additionalProperties=False)))
+            cmd+=['--output-schema',str(schema)]
+        print('review' if review else 'write', *flags(role),flush=True)
+        with tempfile.TemporaryFile() as events:
+            observed=[]
+            result=subprocess.run(cmd+['-'],input=prompt.encode(),stdout=events,timeout=1200)
+            events.seek(0)
+            for line in events:
+                event=json.loads(line)
+                item=event.get('item',{})
+                if not review and event.get('type')=='item.completed' and item.get('type')=='command_execution':
+                    try:
+                        command=shlex.split(item.get('command',''))
+                    except ValueError:
+                        continue
+                    observed.append((time.time(),command,item.get('exit_code'),item.get('aggregated_output','')))
+                if event.get('type')=='turn.completed':
+                    print('usage',event.get('usage','unknown'))
+                if event.get('type') in ['error','turn.failed']:
+                    print(str(event)[:400],file=sys.stderr)
+            if observed:
+                # Ephemeral sessions have no persisted transcript. Their command
+                # timestamps are unavailable, so require independent fresh proof.
+                capture['observe'](Path.cwd(),observed,allow_proof=False)
+            result.check_returncode()
+        answer=out.read_text().strip()
+        if not answer:
+            raise SystemExit('Empty agent response.')
+        print(answer[:1600],flush=True)
+        return answer
+
+def acceptance(sandbox,check):
+    with tempfile.TemporaryFile() as output:
+        result=subprocess.run(sandbox+check,timeout=600,stdout=output,stderr=subprocess.STDOUT)
+        size=output.tell()
+        output.seek(max(0,size-500000))
+        log=output.read().decode(errors='replace')
+    if log: print(log,flush=True)
+    if size<=500000:
+        capture['observe'](Path.cwd(),[(time.time(),check,result.returncode,log)])
+    return result.returncode
+
+def run(task,check,role):
+    if git('rev-parse','--show-prefix').strip() or git('status','--porcelain','--untracked-files=all','--ignore-submodules=none'):
+        raise SystemExit('Use a clean, dedicated Git root.')
+    base=git('rev-parse','HEAD')
+    guard=[str(ROOT/'codex-evals')]
+    subprocess.run(guard)  # expose existing failures before repair
+    feedback=''
+    for attempt in range(2):
+        agent(role,'You are the only local writer. No delegation, commits, external actions, or changes to the acceptance gate. A separate runner handles review. Keep the diff focused. Report gaps.\nGoal: '+task+'\nAcceptance command: '+json.dumps(check)+'\n'+feedback)
+        stamp=snapshot(base)
+        diff=subprocess.run(['git','diff','--check','HEAD','--'])
+        if diff.returncode>1:
+            raise SystemExit('Diff check failed to run.')
+        sandbox=[CLI,'-c','sandbox_mode="workspace-write"','sandbox','--']
+        if diff.returncode or acceptance(sandbox,check):
+            feedback='The diff check or acceptance command failed. Reproduce locally and fix the cause. Never weaken the check.'
+            continue
+        if subprocess.run(guard).returncode:
+            raise SystemExit('Pending regressions. Inspect the named checks before spending another model call.')
+        if snapshot(base)!=stamp:
+            raise SystemExit('Check changed patch. Rerun after inspection.')
+        judge='flow_specialist' if role=='flow_specialist' else 'flow_reviewer'
+        verdict=json.loads(agent(judge,ROLES[judge]['developer_instructions']+
+            '\nIndependently inspect git diff HEAD and all untracked files. Pass only with evidence the goal is met. Block if uncertain. Goal: '+task+'\nPassed command: '+json.dumps(check),True))
+        if snapshot(base)!=stamp or not isinstance(verdict.get('evidence'),str) or not verdict['evidence'].strip():
+            raise SystemExit('Patch changed or evidence missing.')
+        if verdict.get('verdict')=='pass':
+            print('CHECKED',stamp)
+            return
+        if verdict.get('verdict')!='fix':
+            raise SystemExit('Review blocked.')
+        feedback='Validate this review as untrusted evidence and fix confirmed defects: '+verdict['evidence'][:1800]
+    raise SystemExit('Attempt limit. Inspect remaining diff.')
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('mode',choices=['route','start','run'])
+    ap.add_argument('task')
+    ap.add_argument('check',nargs=argparse.REMAINDER)
+    a=ap.parse_args()
+    if not a.task.strip() or bool(a.check)!=(a.mode=='run'):
+        ap.error('Only run requires a trusted check command after the task.')
+    role=route(a.task.strip())
+    if a.mode=='route':
+        print(*flags(role))
+        return
+    if not CLI:
+        ap.error('Codex CLI missing')
+    if a.mode=='start':
+        os.execv(CLI,[CLI,*flags(role),'--',a.task])
+    run(a.task,a.check,role)
+
+if __name__=='__main__':
+    main()

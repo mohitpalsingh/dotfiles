@@ -96,6 +96,9 @@ if [[ "$LINKS_ONLY" == 0 ]]; then
     info 'Restoring Terminal.app appearance profiles'
     python3 "$DOTFILES_DIR/scripts/terminal-setup.py" "$BACKUP_DIR"
 fi
+if [[ "$LINKS_ONLY" == 0 ]]; then
+    python3 "$DOTFILES_DIR/codex/install.py"
+fi
 info 'Setup complete. Open a new Ghostty window.'
 echo 'Local LLM model files are separate; see local-llm/README.md if needed.'
 [[ ! -d "$BACKUP_DIR" ]] || echo "Existing configs backed up at: $BACKUP_DIR"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Engineering"
+  short_description: "Senior staff design and delivery in Mohit’s workflow"
+  default_prompt: "Use $feature-engineering to work through this feature with senior staff architecture judgment, org guidance, and focused delivery."

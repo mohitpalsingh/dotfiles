@@ -1,0 +1,1 @@
+{"kind":"test","file":"codex/test_flow.py","value":"def test_writable_registry(","watch":["codex/codex-evals","codex/guidance.md"],"argv":["python3","codex/test_flow.py","Tests.test_writable_registry"],"why":"Sandboxed Codex cannot register new evals under .codex. The ordinary registry must be discovered and duplicate IDs rejected."}

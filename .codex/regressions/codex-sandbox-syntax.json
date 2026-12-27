@@ -1,0 +1,1 @@
+{"kind":"absent","file":"codex/codex-flow","value":"'sandbox','macos'","why":"Installed Codex treats macos as the executable. Use sandbox -- command."}

@@ -1,0 +1,8 @@
+{
+  "kind":"test",
+  "file":"codex/test_capture.py",
+  "value":"def test_turn_scope(",
+  "watch":["codex/capture.py","codex/codex-evals","codex/codex-flow"],
+  "argv":["python3","codex/test_capture.py","Capture.test_turn_scope","Capture.test_transition","Capture.test_negative_controls","Capture.test_runner","Capture.test_concurrent","Capture.test_volume"],
+  "why":"An alternate tool event format skipped a real failure. New unrelated test files also invalidated unrelated checks. Exercise both paths without a model."
+}
