@@ -1,0 +1,89 @@
+.codex/regressions/codex-exec-flags.json
+  s_e73bbabf1c4a7a::t_ec947f6c0eebe3 1
+.codex/regressions/codex-proof-invalidation.json
+  s_e73bbabf1c4a7a::t_2c4419dab97311 1-8
+.codex/regressions/codex-sandbox-syntax.json
+  s_e73bbabf1c4a7a::t_e389530397b2d6 1
+codex-regressions/language-corrections.json
+  s_e73bbabf1c4a7a::t_13a3021236af92 1
+codex-regressions/observed-tests.json
+  s_e73bbabf1c4a7a::t_c8038663c2ac4f 1-8
+codex-regressions/preserve-hook-state.json
+  s_a0ba0a147bb713::t_cac2bbd6a38aa5 1
+codex-regressions/writable-registry.json
+  s_e73bbabf1c4a7a::t_0e7bf6e698ee4e 1
+codex/README.md
+  s_e73bbabf1c4a7a::t_079fdec481779b 1-82
+codex/agents/flow_reviewer.toml
+  s_e73bbabf1c4a7a::t_24e74478e4c57d 1-5
+codex/agents/flow_scout.toml
+  s_e73bbabf1c4a7a::t_6d0dd2db5c58b6 1-5
+codex/agents/flow_specialist.toml
+  s_e73bbabf1c4a7a::t_75a47f664b8dc7 1-5
+codex/capture.py
+  s_e73bbabf1c4a7a::t_a014e2a1754f54 1-224
+codex/codex-evals
+  s_e73bbabf1c4a7a::t_d37842318d806c 1-147
+codex/codex-flow
+  s_e73bbabf1c4a7a::t_bc17fc211b4461 1-151
+codex/corrections.py
+  s_e73bbabf1c4a7a::t_647adc80d073ea 1-203
+codex/docs/README.md
+  s_e73bbabf1c4a7a::t_ab4bc7434f2447 1-82
+codex/docs/comparison.md
+  s_e73bbabf1c4a7a::t_05283001fee274 1-32
+codex/docs/decisions.md
+  s_e73bbabf1c4a7a::t_d529cbd3d169e1 1-39
+codex/docs/evals.md
+  s_e73bbabf1c4a7a::t_4bb1fb8fba1044 1-121
+codex/docs/operations.md
+  s_e73bbabf1c4a7a::t_d4e93394822aa2 1-67
+codex/docs/research.md
+  s_e73bbabf1c4a7a::t_497baae2a071f2 1-42
+codex/docs/software-factory.md
+  s_e73bbabf1c4a7a::t_74514d31822154 1-55
+codex/docs/validation.md
+  s_e73bbabf1c4a7a::t_2e31a4e1c2c5c2 1-78
+codex/feature-engineering/SKILL.md
+  s_e73bbabf1c4a7a::t_8097e67992a2db 1-66
+codex/feature-engineering/agents/openai.yaml
+  s_e73bbabf1c4a7a::t_f5eedcf23bc039 1-4
+codex/guidance.md
+  s_e73bbabf1c4a7a::t_932fb5f8db45f5 1-11
+codex/install.py
+  s_e73bbabf1c4a7a::t_807222a4885774 1-101
+codex/shell.zsh
+  s_e73bbabf1c4a7a::t_2b6f21d53c8a88 1-6
+codex/stress.py
+  s_e73bbabf1c4a7a::t_ca5e5e10c95fe2 1-68
+codex/test_capture.py
+  s_e73bbabf1c4a7a::t_833c9bdfa4e9e4 1-124
+codex/test_corrections.py
+  s_e73bbabf1c4a7a::t_060b78736f7120 1-113
+codex/test_flow.py
+  s_e73bbabf1c4a7a::t_41d3d71aea93d8 1-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "f8aaf1431bc1d3d28b0f1114629c87cce2b0b3ff",
+  "prompts": {},
+  "sessions": {
+    "s_a0ba0a147bb713": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b345-9f32-73b3-81e7-b548714620e2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Mohit Pal Singh <mohit.pal.singh@outlook.com>"
+    },
+    "s_e73bbabf1c4a7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b313-9322-7f23-a3fb-3991464d099d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mohit Pal Singh <mohit.pal.singh@outlook.com>"
+    }
+  }
+}
