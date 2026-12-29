@@ -1,6 +1,12 @@
 # Validation record
 
-**26 December 2026 · Local Mac · No production access required**
+**29 December 2026 · Managed runs** — Keep Sol Medium for routine writing and retain independent review. Luna handles recognized mechanical work. Astra handles specialist work with the existing Sol access fallback. Planning remains opt-in. Interactive chats keep their selected model.
+
+Four ai-ded-PR commits with Sol reviewing yielded Luna 1/4 (990,646 tokens), Sol 2/4 (1,294,850), Astra 1/4 (937,347). Long lines used the separate Sol approval retest. All three passed that original fixture, but replay exposed missed CR edge cases. Only Sol also passed heading. No writer was accepted on bullets or large. Five review-only Seatbelt warnings and zero approval errors were recorded. Missing holdouts are unknown. These results cannot establish a cheaper route or justify skipping review.
+
+The historical logs have four fix verdicts and one pass next to warnings with unknown paths. Offline Seatbelt tracing reproduced login-shell Homebrew temporary writes, optional Git index locks and xcrun cache writes. Exact attribution per warning is unavailable. Non-login reads with direct Git and optional locks disabled passed. A negative write remained denied. Unattributed sandbox warnings remain diagnostic. Explicit rejections still stop execution. Historical scores are unchanged.
+
+## Historical validation · 26 December 2026
 
 | Check | Outcome |
 |---|---|

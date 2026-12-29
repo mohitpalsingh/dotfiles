@@ -1,6 +1,48 @@
-# Codex engineering workflow
+# friday · Codex engineering workflow
 
-**26 December 2026 · Local setup for Mohit**
+## Using friday
+
+[Open the animated walkthrough](friday.html) · [Read the design](friday.md)
+
+In Codex App or CLI, describe the desired behavior, an example and what to preserve. Ordinary chats follow your local policy. For a managed run, use a clean, dedicated Git checkout and a trusted check. Review the diff before publishing.
+
+```sh
+# Preview and install from your dotfiles checkout
+python3 ~/dotfiles/codex/install.py --check
+python3 ~/dotfiles/codex/install.py
+# Inspect routing and pending checks
+~/.local/bin/codex-flow route "Fix long-line parsing"
+~/.local/bin/codex-evals
+# Example managed repair. Requires an existing failing test. Uses model quota.
+~/.local/bin/codex-flow run --repair --max-calls 4 --max-attempt-turns 2 \
+  --max-tokens 800000 --max-attempt-tokens 400000 \
+  "Fix long-line parsing" -- go test -json -count=1 ./internal/core/diff
+```
+
+For ordinary work use `codex-flow run "goal" -- trusted-check args`. A managed run uses one writer and an independent read-only reviewer. `--repair` adds the frozen single-package Go check. Token ceilings are checked when usage arrives. `CHECKED` leaves the patch available for inspection.
+
+### Add repo judgment
+
+From the target repo root, install missing skills without overwriting existing guidance.
+
+```sh
+mkdir -p .agents/skills
+for skill in design-principles project-goals empirical-research; do
+  if [ ! -e ".agents/skills/$skill" ]; then
+    cp -R "$HOME/dotfiles/codex/templates/.agents/skills/$skill" .agents/skills/
+  fi
+done
+```
+
+Tailor each `SKILL.md` to the repo. Use `$design-principles` for boundaries, `$project-goals` for priorities and `$empirical-research` for falsifiable comparisons. Open a fresh session in the repo. Codex discovers the entries automatically and can load the bodies when relevant. Keep executable checks in CI.
+
+## Benchmark decision
+
+**29 December 2026 · Managed runs** — Keep Sol Medium for routine writing and retain independent review. Luna handles recognized mechanical work. Astra handles specialist work with the existing Sol access fallback. Planning remains opt-in. Interactive chats keep their selected model.
+
+Four ai-ded-PR commits with Sol reviewing yielded Luna 1/4 (990,646 tokens), Sol 2/4 (1,294,850), Astra 1/4 (937,347). Long lines used the separate Sol approval retest. All three passed that original fixture, but replay exposed missed CR edge cases. Only Sol also passed heading. No writer was accepted on bullets or large. Five review-only Seatbelt warnings and zero approval errors were recorded. Missing holdouts are unknown. These results cannot establish a cheaper route or justify skipping review.
+
+See `~/dotfiles/codex/docs/friday.md` for the current contract and `~/dotfiles/codex/templates/` for repo judgment files.
 
 Use your usual request. Describe the behavior a user should see. Give a counterexample if one matters. Codex should derive a check, preserve unrelated work, make the change and return proof with any remaining gaps.
 
@@ -49,7 +91,7 @@ flowchart TD
 
 **What is deterministic?** A program chooses the same route for the same text under the same rule version. A guard compares the same inputs. A test can still be flaky. A model can still misunderstand intent. The app follows instructions and trusted hooks. Only the separate runner controls the sequence of processes and exit codes. Neither path guarantees correct software.
 
-## The handoff between processes
+## Managed runs · up to two rounds
 
 ```mermaid
 sequenceDiagram
@@ -67,8 +109,8 @@ sequenceDiagram
         alt Check fails
             G-->>R: Retry with failure notice
         else Stable passing patch
-            R->>V: Goal, passing command and same working tree
-            V-->>R: JSON verdict and evidence
+            R->>V: Goal, bounded diff and passing test output
+            V-->>R: Oracle findings and separate coverage notes
             R->>G: Compare patch fingerprint again
         end
     end

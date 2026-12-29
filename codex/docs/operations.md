@@ -1,5 +1,15 @@
 # Operations and rollback
 
+**29 December 2026 · Managed runs** — Keep Sol Medium for routine writing and retain independent review. Luna handles recognized mechanical work. Astra handles specialist work with the existing Sol access fallback. Planning remains opt-in. Interactive chats keep their selected model.
+
+Four ai-ded-PR commits with Sol reviewing yielded Luna 1/4 (990,646 tokens), Sol 2/4 (1,294,850), Astra 1/4 (937,347). Long lines used the separate Sol approval retest. All three passed that original fixture, but replay exposed missed CR edge cases. Only Sol also passed heading. No writer was accepted on bullets or large. Five review-only Seatbelt warnings and zero approval errors were recorded. Missing holdouts are unknown. These results cannot establish a cheaper route or justify skipping review.
+
+The managed runner uses ephemeral noninteractive calls (`-a never`), isolated tool HOME, Go and temporary directories, disabled login shells and shell snapshots, omitted skill descriptions and per-server overrides for configured MCPs. The read-only reviewer receives a bounded, sanitized patch and passing test output. A fix requires input, expected result, observed result and an oracle. Concrete invariant or data-loss defects belong in blocking findings. Missing proof stops the run. Only two rounds are allowed. Retry tests must cover every counterexample. The reviewer checks semantic coverage.
+
+For a small dedicated single-package Go repair use `codex-flow run --repair --max-calls 4 --max-attempt-turns 2 --max-tokens 800000 --max-attempt-tokens 400000 "Fix X" -- go test -json -count=1 ./pkg`. The frozen out-of-tree gate requires an existing failing test, matching executed IDs and no skips, build errors or changed tests. Edit existing Go sources. Add retry regressions in new matching test files. They must fail on the prior implementation and pass on the new one. Ordinary trusted commands retain exit-code checks and limited zero-work detection. They do not get frozen proof.
+
+Limits count subprocess calls including planning, fallback and review. Turns mean invocations per attempt, not individual tools. The CLI reports usage after completion. Overruns or missing usage under a token cap stop acceptance and further calls. An in-flight call can overshoot. Add `--rates rates.json` before the goal with model IDs mapped to fresh_input, cached_input and output prices per million. Capture JSON call and total lines locally. No pricing was assumed in the pilot.
+
 ## Where the workflow lives
 
 | Location | Purpose |
@@ -34,7 +44,7 @@ Route only prints the model and effort. Start opens an interactive session. Norm
 codex-flow run "Fix duplicate delivery under concurrent retries" -- go test ./internal/delivery -count=1
 ```
 
-Run spends model quota, edits the checkout and runs the supplied command inside the Codex sandbox. It requires an actual patch and checks the Git diff, nonignored new files and an unchanged HEAD. Existing ignored files, external services and hidden dependencies are outside its fingerprint. Use a dedicated checkout. The acceptance command should be independent of the proposed implementation. Review tests for weakening. The reviewer sees the goal and checkout, not the writer's rationale. A blank verdict, invalid JSON, timeout or nonzero agent exit cannot issue a successful check. Timeouts are 20 minutes per agent process and 10 minutes per acceptance command. A pending scan after acceptance now stops for inspection before another model call. The attempt limit is two, with up to four model processes. A single process can consume many tool calls. No hard token cap is implied.
+Run spends model quota, edits the checkout and runs the supplied command inside the Codex sandbox. It requires an actual patch and checks the Git diff, nonignored new files and an unchanged HEAD. Existing ignored files, external services and hidden dependencies are outside its fingerprint. Use a dedicated checkout. The acceptance command should be independent of the proposed implementation. Review tests for weakening. The reviewer gets the packet and read-only access. A blank verdict, invalid JSON, timeout or nonzero agent exit cannot issue a successful check. Timeouts are 20 minutes per agent process and 10 minutes per acceptance command. A pending scan after acceptance now stops for inspection before another model call. Set explicit limits as shown above.
 
 ## Restore elsewhere
 
@@ -50,7 +60,7 @@ python3 codex/test_flow.py -v
 
 The installer previews changes with --check. It preserves an existing feature skill and refuses an unrecognized agents table or global override. Rerunning applies the specified model defaults again. If the interpreter path changes, inspect the generated hook definitions again. [Codex hook review](https://developers.openai.com/codex/hooks) requires the user to trust new or changed definitions. In the CLI open `/hooks`, inspect both new commands and approve only the intended ones. New threads load current instructions. A selected model, project instructions, account limits or managed policy may take precedence. Cloud tasks and other machines are outside this local install.
 
-## Verification on 26 December
+## Historical checks on 26 December
 
 * Stable CLI 0.178.0 and desktop binary 0.180.0-alpha.5.1 rendered their prompt inputs locally. Dotfiles included the global workflow and all three role names. Engineering included the workflow and its existing repo instructions.
 * Seven offline tests passed. They cover routing, hook responses and proof invalidation, replay of two incompatible commands, patch drift, the retry and review loop, and a repeated installation in an isolated home.

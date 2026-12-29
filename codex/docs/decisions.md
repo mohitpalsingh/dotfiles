@@ -1,6 +1,14 @@
 # Decision log
 
-**Accepted locally on 26 December 2026.** These are engineering choices for Mohit. Evidence and boundaries are in [research](research.md).
+**29 December 2026 · Managed runs** — Keep Sol Medium for routine writing and retain independent review. Luna handles recognized mechanical work. Astra handles specialist work with the existing Sol access fallback. Planning remains opt-in. Interactive chats keep their selected model.
+
+Four ai-ded-PR commits with Sol reviewing yielded Luna 1/4 (990,646 tokens), Sol 2/4 (1,294,850), Astra 1/4 (937,347). Long lines used the separate Sol approval retest. All three passed that original fixture, but replay exposed missed CR edge cases. Only Sol also passed heading. No writer was accepted on bullets or large. Five review-only Seatbelt warnings and zero approval errors were recorded. Missing holdouts are unknown. These results cannot establish a cheaper route or justify skipping review.
+
+Interleave matched trials ABBA with equal cache preparation, permissions and checks. Price fresh input, cached input and output separately at workspace rates per million. Divide all costs, including failures, planning, retries and review, by accepted tasks. Report undefined at zero acceptances or missing prices. Keep raw totals visible. Ablate prose rules individually and delete zero-lift additions while preserving safety requirements.
+
+Require 30 distinct matched pairs, ten per risk tier, independent verification and no lost acceptances or escapes. Require at least 10% fewer tokens with preserved quality (slower allowed), or higher acceptance and faster execution with at least one improving by 10% and no token increase. Require a positive lower bound on the gain.
+
+**Original decisions from 26 December, subject to the current gate above.** These are engineering choices for Mohit. Evidence and boundaries are in [research](research.md).
 
 | ID | Decision | Expected benefit | Cost or reconsideration trigger |
 |---|---|---|---|
@@ -36,4 +44,4 @@ The [OpenAI model guide](https://developers.openai.com/api/docs/guides/model-sel
 
 Compare matched tasks on the same checkout, fixtures and tool permissions. Include tiny edits, bugs, ordinary features, high-risk changes and read-only questions. Compare prior Astra defaults and current routing. Record input, cached input, output, wall time, tool calls, retries, review findings and final acceptance. Include failed attempts and all child runs. For metered usage apply the actual workspace rates to each bucket, avoiding double-counting cached input. Use credits where that is what the plan reports.
 
-**Cost per accepted task** equals total measured cost across all attempts divided by accepted tasks. Keep failures and escaped regressions visible. A cheap run that generates rework can be more expensive overall. If reviewer findings never change outcomes, narrow the trigger. If Luna retries often, promote that class to Sol. If repeat failures survive, inspect the grader before increasing reasoning effort. No measured savings claim is available yet.
+**Cost per accepted task** equals total measured cost across all attempts divided by accepted tasks. Keep failures and escaped regressions visible. A cheap run that generates rework can be more expensive overall. Changes to review or routing require a qualifying comparison. If repeat failures survive, inspect the grader before increasing reasoning effort. No measured savings claim is available yet.

@@ -43,12 +43,14 @@ def workload():
         def stub(role,prompt,review=False):
             calls.append(review)
             if not review:
+                if len(calls)==3:Path('test_retry.py').write_text('def test_retry(): assert True')
                 Path('app').write_text('updated')
                 return ''
             if mode=='drift': Path('app').write_text('late edit')
             if mode=='timeout': raise subprocess.TimeoutExpired('fixture',1)
             if mode=='malformed': return 'invalid'
-            return json.dumps(dict(verdict={'blocked':'blocked','unknown':'unknown','repeat-fix':'fix'}.get(mode,'pass'),evidence='' if mode=='empty' else 'example'))
+            return json.dumps(dict(verdict={'blocked':'blocked','unknown':'unknown','repeat-fix':'fix'}.get(mode,'pass'),summary='' if mode=='empty' else 'example',
+                coverage_notes=[],blocking_findings=[dict(input='1',expected='x',observed='y',oracle='spec')] if mode=='repeat-fix' else []))
         run=flow['run']
         with patch.dict(run.__globals__,dict(CLI=str(cli),agent=stub)):
             try:
