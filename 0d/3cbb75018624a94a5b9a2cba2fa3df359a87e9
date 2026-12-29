@@ -1,0 +1,47 @@
+codex/README.md
+  s_e73bbabf1c4a7a::t_5ceffdde0db181 1,3-45,94,112-113
+codex/codex-flow
+  s_e73bbabf1c4a7a::t_7a68d9713c4ab5 8-10,23-67,69,96-127,129,133,135,138-148,151-158,167,169-173,178-181,183,187,196-201,206-217,223-237,240-243,245,249-250,258-268,271-276,281-286,290-293,295-296,304-314
+codex/docs/README.md
+  s_e73bbabf1c4a7a::t_f4bc693cbc0c87 1,3-45,94,112-113
+codex/docs/decisions.md
+  s_e73bbabf1c4a7a::t_1bc15351a6fb63 3-11,47
+codex/docs/friday.html
+  s_e73bbabf1c4a7a::t_18a153f625542e 1-128
+codex/docs/friday.md
+  s_e73bbabf1c4a7a::t_6f45ee153a8220 1-18,49-75,97,100-109
+codex/docs/operations.md
+  s_e73bbabf1c4a7a::t_3e27caa87b5761 3-12,47,63
+codex/docs/validation.md
+  s_e73bbabf1c4a7a::t_bcc6acaf37d0c5 3-9
+codex/flow_runtime.py
+  s_e73bbabf1c4a7a::t_956a0b40e017ca 1-271
+codex/guidance.md
+  s_e73bbabf1c4a7a::t_dd1ff724c3075d 5-6,10
+codex/stress.py
+  s_e73bbabf1c4a7a::t_a0eabab36106fb 46,52-53
+codex/templates/.agents/skills/design-principles/SKILL.md
+  s_e73bbabf1c4a7a::t_3672b4d9a33989 1-6
+codex/templates/.agents/skills/empirical-research/SKILL.md
+  s_e73bbabf1c4a7a::t_45bbeda2efe333 1-6
+codex/templates/.agents/skills/project-goals/SKILL.md
+  s_e73bbabf1c4a7a::t_226f3488f48bca 1-6
+codex/test_flow.py
+  s_e73bbabf1c4a7a::t_48fa57439a6eb2 88-163,172-174,181,185-296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "0d3cbb75018624a94a5b9a2cba2fa3df359a87e9",
+  "prompts": {},
+  "sessions": {
+    "s_e73bbabf1c4a7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b313-9322-7f23-a3fb-3991464d099d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mohit Pal Singh <mohit.pal.singh@outlook.com>"
+    }
+  }
+}
